@@ -36,7 +36,8 @@
   a { color: inherit; text-underline-offset: 4px; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--cy); outline-offset: 3px; }
   figure { margin: 0; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+  /* content column: 1180px on laptops, grows with wider screens up to 1600px */
+  .wrap { max-width: clamp(1180px, 84vw, 1600px); margin: 0 auto; padding: 0 clamp(28px, 2.4vw, 48px); position: relative; z-index: 1; }
   .read { max-width: 64ch; }
   .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-variant-numeric: tabular-nums slashed-zero; }
   .disp { font-family: "Chakra Petch", sans-serif; }
