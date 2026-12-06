@@ -76,6 +76,11 @@
   h1 .l2 { display: block; background: var(--iri); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; }
   @media (prefers-reduced-motion: no-preference) { h1 .l2 { animation: drift 9s ease-in-out infinite alternate; } }
   @keyframes drift { to { background-position: 100% 0; } }
+  .who { display: flex; align-items: center; gap: clamp(18px, 3vw, 34px); margin: 0 0 26px; }
+  .who h1 { margin: 0; }
+  .me { flex: none; width: clamp(92px, 12vw, 160px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; padding: 3px; background: var(--iri);
+    box-shadow: 0 14px 40px -16px rgba(0,0,0,0.9); }
+  @media (max-width: 560px) { .who { flex-direction: column; align-items: flex-start; } }
   .tag { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.4; color: #d5dae3; max-width: 30ch; margin: 0 0 34px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 16px; border: 1px solid var(--line2); background: rgba(255,255,255,0.03); transition: transform .2s, background .2s, border-color .2s; }
@@ -346,7 +351,10 @@
     <canvas id="wafer" aria-hidden="true"></canvas>
     <div class="wrap">
       <div class="status"><span class="led"></span>Open to working student roles in Munich, from January 2027</div>
-      <h1>Saad<span class="l2">Mushtaq</span></h1>
+      <div class="who">
+        <img class="me" src="profile_picture.jpeg" alt="Saad Mushtaq" width="230" height="230" onerror="this.remove()">
+        <h1>Saad<span class="l2">Mushtaq</span></h1>
+      </div>
       <p class="tag">Digital design engineer. I build processors and the hardware around them, from RTL to silicon, and I'm moving into AI hardware.</p>
       <div class="cta">
         <a class="btn primary" href="mailto:saad.mushtaq@tum.de">Email me</a>
