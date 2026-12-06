@@ -86,7 +86,7 @@
   .cred { display: inline-flex; align-items: center; gap: 9px; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--line); background: rgba(10,12,18,0.6); font-size: 14px; color: #c9cfd9; }
   .cred i { width: 8px; height: 8px; border-radius: 2px; background: var(--c, var(--vio)); box-shadow: 0 0 10px var(--c, var(--vio)); }
 
-  /* logo slots: a file logos/NAME.png, .svg or .jpg next to index.html appears here as a small white tile.
+  /* logo slots: a file logos/NAME.png, .svg, .jpg or .jpeg next to index.html appears here as a small white tile.
      Without a file the slot keeps its neutral marker, or stays hidden when it has the class "inl". */
   .lg { --s: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; vertical-align: middle; }
   .lg img { width: var(--s); height: var(--s); box-sizing: border-box; padding: 2px; border-radius: 5px; background: #fff; object-fit: contain; display: block;
@@ -313,6 +313,8 @@
   @media (max-width: 1100px) { .cgrid { grid-template-columns: 1fr; } .cchip { display: none; } }
   footer { position: relative; z-index: 1; border-top: 1px solid var(--line); margin-top: 90px; padding: 22px 0 44px; color: var(--dim); font-size: 14px; }
   footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer .credits { flex-basis: 100%; font-size: 12px; opacity: .8; }
+  footer .credits a { color: inherit; }
 </style>
 </head>
 <body>
@@ -827,6 +829,7 @@
   <div class="wrap">
     <span>Saad Mushtaq, Munich. English fluent, German A1.</span>
     <span>Made with HTML, SVG and WebGL.</span>
+    <span class="credits">Git logo by Jason Long, <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener" target="_blank">CC BY 3.0</a>. Tux by Larry Ewing.</span>
   </div>
 </footer>
 
@@ -969,11 +972,11 @@
     document.addEventListener("visibilitychange", function () { set(visible && !document.hidden); });
   })();
 
-  /* ---------- logos: shown when logos/NAME.png, .svg or .jpg exists ---------- */
+  /* ---------- logos: shown when logos/NAME.png, .svg, .jpg or .jpeg exists ---------- */
   var logoCache = {};
   function findLogo(name) {
     if (!logoCache[name]) logoCache[name] = new Promise(function (done) {
-      var exts = ["png", "svg", "jpg"], k = 0;
+      var exts = ["png", "svg", "jpg", "jpeg"], k = 0;
       (function next() {
         if (k >= exts.length) { done(null); return; }
         var url = "logos/" + name + "." + exts[k++], im = new Image();
