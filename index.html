@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saad Mushtaq</title>
+<meta name="description" content="Saad Mushtaq designs processors and the hardware around them: a RISC-V interrupt controller, a five-stage core, a coherent interconnect, and now AI hardware.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;700;800;900&family=Chivo+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --ink: #000000; --muted: #5d6470; --line: #d9dde4; --soft: #f3f5f9;
+    --t1: #e8eeff; --t2: #c8d6ff; --t3: #8fa9ff; --acc: #2b50e0;
+    --hot: #ff5c2e; --hot-tint: #ffe4da;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --ink: #ffffff; --muted: #9aa1ad; --line: #2a2f38; --soft: #0c0f15;
+      --t1: #101b40; --t2: #1d3274; --t3: #3e5fd9; --acc: #7593ff; --hot: #ff7a52; --hot-tint: #3b1a0f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --ink: #ffffff; --muted: #9aa1ad; --line: #2a2f38; --soft: #0c0f15;
+    --t1: #101b40; --t2: #1d3274; --t3: #3e5fd9; --acc: #7593ff; --hot: #ff7a52; --hot-tint: #3b1a0f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Chivo", system-ui, sans-serif; font-size: 18px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  figure { margin: 0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .read { max-width: 64ch; }
+  .mono { font-family: "Chivo Mono", ui-monospace, monospace; font-size: 13px; }
+  .mono, .sig { font-variant-numeric: tabular-nums slashed-zero; }
+  .key { display: inline-block; width: 12px; height: 12px; background: var(--t1); border: 1px solid var(--acc); vertical-align: -1px; margin-right: 8px; }
+  .key.alt { background: var(--acc); }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--ink); }
+  .who { font-weight: 900; font-size: 18px; text-decoration: none; letter-spacing: -0.01em; }
+  .top nav { display: flex; gap: 24px; font-size: 16px; }
+  .top nav a { text-decoration: none; color: var(--muted); }
+  .top nav a:hover { color: var(--ink); }
+  @media (max-width: 640px) { .top nav .opt { display: none; } }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1fr 520px; gap: 48px; align-items: start; padding-top: 56px; }
+  @media (max-width: 1000px) { .hero { grid-template-columns: 1fr; } }
+  h1 { font-weight: 900; font-size: clamp(52px, 8vw, 112px); line-height: 0.88; letter-spacing: -0.045em; margin: 0 0 28px; }
+  .claim { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 22px; max-width: 24ch; }
+  .intro { margin: 0 0 12px; color: var(--muted); }
+  .looking { margin: 0 0 26px; font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-block; padding: 11px 18px; border: 1px solid var(--ink); text-decoration: none; font-weight: 700; font-size: 16px; }
+  .btn.solid { background: var(--ink); color: var(--bg); }
+  .btn:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+  .array { border: 1px solid var(--ink); background: var(--bg); }
+  .array .bar { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--ink); }
+  .array .bar b { font-weight: 500; }
+  .array svg { display: block; width: 100%; height: auto; }
+  .array .foot { border-top: 1px solid var(--line); padding: 10px 12px 12px; font-size: 14px; color: var(--muted); }
+  .pe { fill: var(--bg); stroke: var(--ink); stroke-width: 1; }
+  .pe.on { fill: var(--t2); stroke: var(--acc); stroke-width: 1.5; }
+  .pe.done { fill: var(--t1); stroke: var(--acc); }
+  .accv { font-family: "Chivo", sans-serif; font-weight: 800; font-size: 22px; fill: var(--ink); text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .pel { font-family: "Chivo Mono", monospace; font-size: 9px; fill: var(--muted); }
+  .tokA rect { fill: var(--acc); } .tokB rect { fill: var(--hot); }
+  .tok text { font-family: "Chivo Mono", monospace; font-size: 11px; fill: #fff; text-anchor: middle; font-weight: 500; }
+  .q rect { fill: none; stroke: var(--line); }
+  .q text { font-family: "Chivo Mono", monospace; font-size: 11px; fill: var(--muted); text-anchor: middle; }
+  .lane { stroke: var(--line); stroke-width: 1; }
+  .axl { font-family: "Chivo", sans-serif; font-size: 13px; font-weight: 700; fill: var(--ink); }
+
+  /* status register */
+  .regband { margin-top: 72px; }
+  .reghead { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding-bottom: 10px; color: var(--muted); }
+  .regtitle { font-weight: 700; color: var(--ink); }
+  .bitticks { height: 8px; border-left: 1px solid var(--ink); background: repeating-linear-gradient(to right, transparent 0 calc(100% / 32 - 1px), var(--ink) calc(100% / 32 - 1px) calc(100% / 32)); }
+  .fields { display: grid; grid-template-columns: 8fr 8fr 8fr 4fr 4fr; border: 1px solid var(--ink); }
+  .f { padding: 10px 12px 12px; border-right: 1px solid var(--ink); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .f:last-child { border-right: none; }
+  .f .bits { color: var(--muted); }
+  .f .fname { font-weight: 700; }
+  .f .fval { color: var(--muted); font-size: 15px; }
+  .f.hot { background: var(--t1); }
+  @media (max-width: 760px) { .fields { grid-template-columns: 1fr 1fr; } .f { border-bottom: 1px solid var(--ink); } .bitticks { display: none; } }
+
+  section { padding-top: 110px; }
+  h2 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 0.9; letter-spacing: -0.04em; margin: 0 0 16px; }
+  .sec-intro { margin: 0; color: var(--muted); }
+  .project { padding-top: 84px; scroll-margin-top: 16px; }
+  .ptitle { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: end; border-bottom: 1px solid var(--ink); padding-bottom: 12px; margin-bottom: 20px; }
+  .ptitle h3 { font-weight: 800; font-size: clamp(28px, 3.2vw, 40px); line-height: 1.02; letter-spacing: -0.03em; margin: 0; }
+  .ptitle .meta { color: var(--muted); text-align: right; font-size: 16px; }
+  @media (max-width: 700px) { .ptitle { grid-template-columns: 1fr; } .ptitle .meta { text-align: left; } }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; gap: 0; } }
+  .cols p, .project > p { margin: 0 0 14px; }
+  .view { position: relative; border: 1px solid var(--ink); margin-top: 22px; padding: 36px 18px 8px; background: var(--bg); }
+  .cellname { position: absolute; top: -1px; left: -1px; background: var(--ink); color: var(--bg); padding: 3px 10px; font-size: 12px; }
+  .view svg { display: block; width: 100%; height: auto; }
+  .view figcaption { font-size: 15px; color: var(--muted); padding: 12px 2px 10px; max-width: 86ch; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll svg { min-width: 780px; }
+  .narrow svg { max-width: 780px; margin: 0 auto; }
+  .narrow .scroll svg { min-width: 560px; }
+
+  /* diagram vocabulary */
+  .sig { font-family: "Chivo Mono", ui-monospace, monospace; font-size: 11px; fill: var(--muted); }
+  .sig.ink { fill: var(--ink); }
+  .lbl { font-family: "Chivo", sans-serif; font-size: 14px; fill: var(--ink); }
+  .lbl.b { font-weight: 700; font-size: 15px; }
+  .lbl.m { fill: var(--muted); font-size: 13px; }
+  .lbl.s { font-size: 12px; }
+  .lbl.inv { fill: var(--bg); }
+  .lbl.c { text-anchor: middle; }
+  .box { fill: var(--bg); stroke: var(--ink); stroke-width: 1; }
+  .box.mine { fill: var(--t1); stroke: var(--acc); stroke-width: 1.2; }
+  .box.mine2 { fill: var(--hot-tint); stroke: var(--hot); stroke-width: 1.2; }
+  .box.done { fill: var(--ink); }
+  .box.ghost { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; }
+  .box.cell { stroke-width: 1; }
+  .box.cell.diag { fill: var(--line); }
+  .wire { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+  .wire.thin { stroke-width: 1; stroke: var(--muted); }
+  .wire.hot { stroke: var(--hot); stroke-width: 1.6; stroke-dasharray: 6 4; }
+  .wire.via { stroke: var(--acc); stroke-width: 2.6; }
+  .wire.life { stroke: var(--muted); stroke-dasharray: 3 4; }
+  .wire.req { stroke: var(--acc); stroke-width: 2; }
+  .head { fill: var(--ink); } .head.hot { fill: var(--hot); } .head.via { fill: var(--acc); }
+  .tri { fill: none; stroke: var(--ink); stroke-width: 1; }
+  .hlk line { stroke: var(--ink); stroke-width: 1; stroke-opacity: .5; }
+  .wave { fill: none; stroke: var(--acc); stroke-width: 2; stroke-linejoin: round; }
+  .wave.clk { stroke: var(--muted); stroke-width: 1.5; }
+  .wave.red { stroke: var(--hot); }
+  .busfill { fill: var(--acc); fill-opacity: 0.08; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .cursor { stroke: var(--hot); stroke-width: 2; }
+  .blk { cursor: pointer; }
+  .blk:hover .outer, .blk:focus-visible .outer { stroke: var(--ink); stroke-width: 2.5; }
+  .blk:focus-visible { outline: none; }
+  .draw-pending path.wire:not(.hot):not(.life) { stroke-dashoffset: var(--len); stroke-dasharray: var(--len); }
+  .drawing path.wire:not(.hot):not(.life) { transition: stroke-dashoffset 1.2s steps(12, end); stroke-dashoffset: 0; stroke-dasharray: var(--len); }
+
+  /* path as a pipeline chart */
+  .chart { margin-top: 36px; border-top: 1px solid var(--ink); }
+  .axis, .row { display: grid; grid-template-columns: 250px repeat(20, 1fr); align-items: center; }
+  .axis { border-bottom: 1px solid var(--ink); }
+  .axis span { grid-column: span 2; font-size: 12px; color: var(--muted); padding: 6px 0 6px 4px; border-left: 1px solid var(--line); }
+  .row { border-bottom: 1px solid var(--line); min-height: 56px; position: relative; }
+  .row .lab { padding: 8px 12px 8px 0; }
+  .row .lab b { display: block; font-size: 16px; }
+  .row .lab span { display: block; font-size: 14px; color: var(--muted); }
+  .row .seg { height: 22px; background: var(--t2); border: 1px solid var(--acc); grid-row: 1; }
+  .row .seg.work { background: var(--acc); }
+  .row .seg.now { background: repeating-linear-gradient(90deg, var(--acc) 0 6px, var(--t2) 6px 10px); }
+  .row .lab .when { display: none; }
+  @media (max-width: 760px) {
+    .axis { display: none; }
+    .row { display: block; background: none; padding: 10px 0; }
+    .row .seg { display: none; }
+    .row .lab .when { display: block; font-size: 14px; color: var(--muted); }
+  }
+
+  .stack { margin-top: 48px; border-top: 1px solid var(--ink); }
+  .stack div { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .stack dt { font-weight: 700; }
+  .stack dd { margin: 0; color: var(--muted); }
+  @media (max-width: 640px) { .stack div { grid-template-columns: 1fr; gap: 4px; } }
+
+  .contact { padding: 130px 0 40px; }
+  .contact h2 { max-width: 13ch; }
+  .mail { display: inline-block; margin-top: 8px; font-weight: 900; font-size: clamp(28px, 4.6vw, 58px); letter-spacing: -0.03em; text-decoration: none; line-height: 1.1; border-bottom: 4px solid var(--acc); }
+  .mail:hover { color: var(--acc); }
+  .contact .actions { margin-top: 30px; }
+
+  footer { border-top: 1px solid var(--ink); margin-top: 70px; padding: 18px 0 40px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  #theme { background: none; border: 1px solid var(--ink); color: var(--ink); font: inherit; font-size: 14px; padding: 5px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="hK" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" class="hlk"><line x1="0" y1="0" x2="0" y2="7"/></pattern>
+</defs></svg>
+
+<div class="wrap">
+  <header class="top">
+    <a class="who" href="#top">Saad Mushtaq</a>
+    <nav aria-label="Main">
+      <a href="#work">Work</a>
+      <a class="opt" href="#path">Path</a>
+      <a class="opt" href="Saad_Mushtaq_CV.pdf">CV</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div>
+        <h1>Saad<br>Mushtaq</h1>
+        <p class="claim">I design processors and the hardware around them, and I'm moving into AI hardware.</p>
+        <p class="intro read">Master's student in Microelectronics and Chip Design at TUM, with nearly two years in industry. I built a RISC-V interrupt controller, my own five-stage core and its assembler, and features for a cache-coherent interconnect. Now I'm designing a MAC unit and focusing my studies on AI hardware. Member of the RISC-V International Fast Interrupt Task Group.</p>
+        <p class="looking read">Looking for a working student role in RTL design or verification in Munich, from January 2027.</p>
+        <div class="actions">
+          <a class="btn solid" href="mailto:saad.mushtaq@tum.de">Email me</a>
+          <!-- Upload your CV as Saad_Mushtaq_CV.pdf next to this file -->
+          <a class="btn" href="Saad_Mushtaq_CV.pdf" download>Download CV</a>
+          <a class="btn" href="https://www.linkedin.com/in/saad-mushtaq-sm">LinkedIn</a>
+          <a class="btn" href="https://github.com/Saad-Mushtaq">GitHub</a>
+        </div>
+      </div>
+      <figure class="array" aria-label="Animated systolic array computing a matrix product">
+        <div class="bar mono"><span>systolic_array 4x4</span><span>cycle <b id="cyc">00</b> of <b id="cycN">10</b></span></div>
+        <svg id="sa" viewBox="0 0 500 470" role="img" aria-label="A 4 by 4 grid of multiply accumulate cells. Rows of matrix A enter from the left and columns of B from the top, one step per clock; each cell adds a times b to its sum."></svg>
+        <figcaption class="foot" id="saNote">Sixteen MACs compute C = A x B. Rows of A flow right, columns of B flow down, one step per clock. Each cell multiplies what meets it and adds it to its own sum.</figcaption>
+      </figure>
+    </div>
+
+    <div class="regband" aria-label="Status">
+      <div class="reghead"><span class="regtitle">Status register</span><span class="mono">reset value: looking for work</span></div>
+      <div class="bitticks" aria-hidden="true"></div>
+      <div class="fields">
+        <div class="f hot" style="--w:8"><span class="mono bits">31:24</span><span class="fname">Focus</span><span class="fval">AI hardware, processor design</span></div>
+        <div class="f" style="--w:8"><span class="mono bits">23:16</span><span class="fname">MAC unit</span><span class="fval">design in progress</span></div>
+        <div class="f" style="--w:8"><span class="mono bits">15:8</span><span class="fname">ACLIC</span><span class="fval">RTL done, in Hazard3</span></div>
+        <div class="f" style="--w:4"><span class="mono bits">7:4</span><span class="fname">Based</span><span class="fval">Munich</span></div>
+        <div class="f" style="--w:4"><span class="mono bits">3:0</span><span class="fname">Free</span><span class="fval">Jan 2027</span></div>
+      </div>
+    </div>
+
+    <section id="work">
+      <h2>Work</h2>
+      <p class="sec-intro read">From one MAC to whole cores and the interconnect between them. Shaded blocks are hardware I designed.</p>
+      <figure class="view">
+        <span class="cellname mono">system view</span>
+        <div class="scroll">
+        <svg viewBox="0 0 960 400" role="img" aria-labelledby="sysT">
+          <title id="sysT">An imaginary system with one block per project. Each block links to its project.</title>
+          <a class="blk" href="#aclic"><rect class="box mine outer" x="40" y="40" width="200" height="130"/>
+            <text class="lbl b" x="56" y="66">Hazard3 core</text><text class="lbl m" x="56" y="86">trap logic, CSRs</text>
+            <rect class="box" x="56" y="100" width="168" height="52"/><text class="lbl" x="70" y="122">ACLIC</text><text class="lbl m" x="70" y="140">precedence matrix</text></a>
+          <a class="blk" href="#core"><rect class="box mine outer" x="260" y="40" width="200" height="130"/>
+            <text class="lbl b" x="276" y="66">RV32I core</text><text class="lbl m" x="276" y="86">five stages, predictor</text>
+            <g transform="translate(276,104)"><rect class="box cell" width="30" height="24"/><rect class="box cell" x="34" width="30" height="24"/><rect class="box cell" x="68" width="30" height="24"/><rect class="box cell" x="102" width="30" height="24"/><rect class="box cell" x="136" width="30" height="24"/>
+            <text class="lbl s c" x="15" y="16">IF</text><text class="lbl s c" x="49" y="16">ID</text><text class="lbl s c" x="83" y="16">EX</text><text class="lbl s c" x="117" y="16">ME</text><text class="lbl s c" x="151" y="16">WB</text></g></a>
+          <a class="blk" href="#mac"><rect class="box mine outer" x="480" y="40" width="200" height="130"/>
+            <text class="lbl b" x="496" y="66">MAC array</text><text class="lbl m" x="496" y="86">AI accelerator, in progress</text>
+            <g id="miniArray"></g></a>
+          <a class="blk" href="#tapeout"><rect class="box mine outer" x="700" y="40" width="220" height="130"/>
+            <text class="lbl b" x="716" y="66">Security accelerator</text><text class="lbl m" x="716" y="86">22 nm tapeout</text>
+            <rect class="box" x="716" y="100" width="90" height="52"/><text class="lbl" x="728" y="131">ASCON</text>
+            <rect class="box" x="814" y="100" width="90" height="52"/><text class="lbl" x="826" y="123">PUF and</text><text class="lbl" x="826" y="141">BCH</text></a>
+          <path class="wire" d="M140 170 V210 M360 170 V210 M580 170 V210 M810 170 V210"/>
+          <a class="blk" href="#chi"><rect class="box mine outer" x="40" y="210" width="880" height="48"/>
+            <text class="lbl b" x="56" y="240">Coherent interconnect</text><text class="lbl m" x="250" y="240">CHI home node: directory, CSRs, counters, error handling</text></a>
+          <path class="wire" d="M480 258 V300"/>
+          <rect class="box" x="400" y="300" width="160" height="56"/><text class="lbl c" x="480" y="333">Memory</text>
+          <a class="blk" href="#asm"><rect class="box mine outer" x="40" y="300" width="300" height="56"/>
+            <text class="lbl b" x="56" y="324">Assembler</text><text class="lbl m" x="56" y="342">program.s to program.mem</text></a>
+          <path class="wire" d="M340 328 H400"/><path class="head" d="M400 328 l-8 -4 v8z"/>
+          <a class="blk" href="#uvm"><rect class="box ghost outer" x="620" y="300" width="300" height="56"/>
+            <text class="lbl b" x="636" y="324">UVM and SVA</text><text class="lbl m" x="636" y="342">checks around the design</text></a>
+        </svg>
+        </div>
+        <figcaption><span class="key"></span>An imaginary system with one block per project. Click a block to jump to it.</figcaption>
+      </figure>
+
+      <!-- MAC -->
+      <article class="project" id="mac">
+        <div class="ptitle"><h3>A MAC unit for AI hardware</h3><span class="meta">TUM, in progress<br>SystemVerilog</span></div>
+        <div class="cols">
+          <p>Multiply and accumulate is the operation behind almost every neural network layer: multiply two numbers and add the product to a running sum. I'm designing a MAC unit now, as the first step of moving my Master's towards AI hardware.</p>
+          <p>The array at the top of this page shows why the MAC matters: sixteen of them, working in step on one clock, compute a whole matrix product. My course in Embedded Systems Design for Machine Learning at TUM covers the system side of the same problem.</p>
+        </div>
+        <figure class="view">
+          <span class="cellname mono">mac_unit</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 250" role="img" aria-label="MAC unit: two operand registers feed a multiplier, the product goes to an adder whose other input is the accumulator, and the sum is stored back in the accumulator">
+            <rect class="box" x="40" y="50" width="120" height="44"/><text class="lbl" x="56" y="77">operand a</text>
+            <rect class="box" x="40" y="150" width="120" height="44"/><text class="lbl" x="56" y="177">operand b</text>
+            <path class="wire" d="M160 72 H230 V104 H262 M160 172 H230 V140 H262"/>
+            <path class="head" d="M262 104 l-8 -4 v8z M262 140 l-8 -4 v8z"/>
+            <rect class="box mine" x="262" y="82" width="140" height="80"/><text class="lbl b c" x="332" y="118">multiply</text><text class="lbl m c" x="332" y="138">a x b</text>
+            <path class="wire" d="M402 122 H480"/><path class="head" d="M480 122 l-8 -4 v8z"/><text class="sig" x="414" y="112">product</text>
+            <rect class="box mine" x="480" y="82" width="140" height="80"/><text class="lbl b c" x="550" y="118">add</text><text class="lbl m c" x="550" y="138">sum + product</text>
+            <path class="wire" d="M620 122 H700"/><path class="head" d="M700 122 l-8 -4 v8z"/>
+            <rect class="box mine" x="700" y="82" width="140" height="80"/><text class="lbl b c" x="770" y="118">accumulator</text><text class="lbl m c" x="770" y="138">register</text>
+            <path class="tri" d="M760 162 l10 -10 l10 10"/>
+            <path class="wire" d="M840 122 H920"/><path class="head" d="M920 122 l-8 -4 v8z"/><text class="sig" x="852" y="112">result</text>
+            <path class="wire hot" d="M770 82 V40 H550 V82"/><path class="head hot" d="M550 82 l-4 -8 h8z"/><text class="lbl m" x="586" y="34">running sum fed back every clock</text>
+            <path class="wire" d="M770 220 V162"/><path class="head" d="M770 163 l-4 8 h8z"/><text class="lbl m" x="782" y="214">clear, enable</text>
+          </svg>
+          </div>
+          <figcaption><span class="key"></span>The datapath of a MAC, in general form. Work in progress: details follow once the design is done.</figcaption>
+        </figure>
+      </article>
+
+      <!-- ACLIC -->
+      <article class="project" id="aclic">
+        <div class="ptitle"><h3>A fast interrupt controller for RISC-V</h3><span class="meta">Quintauris, 2026<br>SystemVerilog, Hazard3</span></div>
+        <div class="cols">
+          <p>The RISC-V Fast Interrupt Task Group is defining ACLIC, a core-local interrupt controller with priorities and preemption. I implemented the full controller in RTL from the draft spec and connected it to Hazard3, an open-source three-stage core. The winner is picked by a precedence matrix: for every pair of interrupts, one bit built from their levels says which goes first.</p>
+          <p>That meant working inside the core too: the trap entry, the cause and return registers, and the CSRs that software uses to configure each interrupt. The spec is still changing, so I follow the task group's meetings and bring each change into the design.</p>
+        </div>
+        <figure class="view">
+          <span class="cellname mono">aclic_top</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 390" role="img" aria-label="ACLIC block diagram: sources, gateway, per-interrupt registers, priority arbiter tree, and the Hazard3 trap logic with claim and CSR paths">
+            <text class="lbl m" x="20" y="86">Sources</text>
+            <rect class="box" x="20" y="105" width="110" height="30"/><text class="lbl" x="32" y="125">timer</text>
+            <rect class="box" x="20" y="141" width="110" height="30"/><text class="lbl" x="32" y="161">software</text>
+            <rect class="box" x="20" y="177" width="110" height="30"/><text class="lbl" x="32" y="197">uart</text>
+            <rect class="box" x="20" y="213" width="110" height="30"/><text class="lbl" x="32" y="233">gpio</text>
+            <path class="wire" d="M130 120 H170 M130 156 H170 M130 192 H170 M130 228 H170"/>
+            <rect class="box mine" x="170" y="50" width="112" height="206"/>
+            <text class="lbl b" x="182" y="72">Gateway</text><text class="lbl m" x="182" y="90">edge or level</text>
+            <rect class="box cell" x="184" y="108" width="84" height="24"/><text class="lbl s" x="196" y="124">detect</text>
+            <rect class="box cell" x="184" y="144" width="84" height="24"/><text class="lbl s" x="196" y="160">detect</text>
+            <rect class="box cell" x="184" y="180" width="84" height="24"/><text class="lbl s" x="196" y="196">detect</text>
+            <rect class="box cell" x="184" y="216" width="84" height="24"/><text class="lbl s" x="196" y="232">detect</text>
+            <path class="wire" d="M282 120 H320 M282 156 H320 M282 192 H320 M282 228 H320"/>
+            <rect class="box mine" x="320" y="50" width="222" height="206"/>
+            <text class="lbl b" x="332" y="72">Per-interrupt registers</text>
+            <text class="lbl m" x="334" y="98">pending</text><text class="lbl m" x="392" y="98">enable</text><text class="lbl m" x="446" y="98">trigger</text><text class="lbl m" x="500" y="98">level</text>
+            <g id="regcells"></g>
+            <text class="lbl b" x="562" y="72">Precedence matrix</text>
+            <text class="lbl m" x="570" y="98">t</text><text class="lbl m" x="604" y="98">s</text><text class="lbl m" x="638" y="98">u</text><text class="lbl m" x="672" y="98">g</text><text class="lbl m" x="704" y="98">grant</text>
+            <path class="wire" d="M542 156 H556 M542 228 H556"/>
+            <path class="wire req" d="M542 120 H556 M542 192 H556"/>
+            <g id="pmatrix"></g>
+            <text class="lbl m" x="562" y="270">row wins against every active request</text>
+            <path class="wire" d="M738 120 H762 V174 H790"/><path class="head" d="M790 174 l-8 -4 v8z"/>
+            <text class="sig" x="742" y="190">id,</text><text class="sig" x="742" y="204">level</text>
+            <rect class="box" x="790" y="30" width="150" height="300"/>
+            <text class="lbl b" x="804" y="54">Hazard3</text>
+            <rect class="box cell" x="804" y="66" width="38" height="28"/><rect class="box cell" x="846" y="66" width="38" height="28"/><rect class="box cell" x="888" y="66" width="38" height="28"/>
+            <text class="lbl s c" x="823" y="85">F</text><text class="lbl s c" x="865" y="85">D</text><text class="lbl s c" x="907" y="85">X</text>
+            <rect class="box mine" x="804" y="130" width="122" height="62"/>
+            <text class="lbl" x="814" y="152">Trap entry</text><text class="lbl m" x="814" y="170">save pc, cause,</text><text class="lbl m" x="814" y="185">jump to handler</text>
+            <path class="wire hot" d="M823 130 V96"/><path class="head hot" d="M823 95 l-4 8 h8z"/>
+            <rect class="box mine" x="804" y="204" width="122" height="54"/>
+            <text class="lbl" x="814" y="226">mcause, mepc,</text><text class="lbl" x="814" y="244">mtvec, level</text>
+            <rect class="box mine" x="804" y="270" width="122" height="46"/>
+            <text class="lbl" x="814" y="290">mret</text><text class="lbl m" x="814" y="306">restore level</text>
+            <path class="wire hot" d="M790 296 H470 V256"/><path class="head hot" d="M470 257 l-4 8 h8z"/>
+            <text class="lbl m" x="490" y="290">claim: clears pending for edge interrupts</text>
+            <path class="wire" d="M865 330 V362 H380 V256"/><path class="head" d="M380 257 l-4 8 h8z"/>
+            <text class="lbl m" x="560" y="356">CSR read and write: software configures each interrupt</text>
+          </svg>
+          </div>
+          <figcaption><span class="key"></span>RTL I wrote or changed. A 1 in row t, column u means the timer goes before the UART. Timer and UART are active; only the timer row beats every active request, so it gets the grant. The same values drive the waveform below.</figcaption>
+        </figure>
+        <figure class="view">
+          <span class="cellname mono">aclic_tb.wave</span>
+          <div class="scroll"><svg id="wave" viewBox="0 0 960 330" role="img" aria-labelledby="waveTitle"><title id="waveTitle">Timing diagram: a low priority and a high priority interrupt. The controller claims the high priority one first and the core jumps to each handler in turn.</title></svg></div>
+          <figcaption>Cycle by cycle. The UART raises an interrupt first. Two cycles later the timer raises one with higher priority, so the arbiter picks the timer, the core traps into its handler, and the UART is served right after. Illustrative, not a simulation dump.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Tapeout -->
+      <article class="project" id="tapeout">
+        <div class="ptitle"><h3>A security accelerator, heading to 22 nm</h3><span class="meta">TUM tapeout, GF22FDX, 2026<br>SystemVerilog, Fusion Compiler</span></div>
+        <div class="cols">
+          <p>Our team is building a small security chip. My part is the ASCON-128 encryption core and the APB3 register interface a CPU uses to drive it. I checked the core against the official C reference, which is how I found and fixed two padding bugs.</p>
+          <p>The key comes from an SRAM PUF, cleaned up by a BCH error-correcting decoder. Now I'm taking the design through the full physical flow: floorplan, power plan, placement, clock tree, routing and signoff, fixing failures as they come.</p>
+        </div>
+        <figure class="view">
+          <span class="cellname mono">ascon_accel_top</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 430" role="img" aria-label="Accelerator block diagram: CPU on APB3, register interface, ASCON core with mode state machine and permutation rounds, SRAM PUF and BCH decoder producing the key, and the physical flow progress">
+            <rect class="box" x="20" y="50" width="96" height="176"/><text class="lbl b c" x="68" y="142">CPU</text>
+            <g id="apb"></g>
+            <rect class="box mine" x="300" y="40" width="160" height="196"/>
+            <text class="lbl b" x="314" y="64">APB3 slave</text>
+            <text class="lbl" x="314" y="92">control</text><text class="lbl" x="314" y="116">status, busy, done</text>
+            <text class="lbl" x="314" y="140">nonce</text><text class="lbl" x="314" y="164">data in</text>
+            <text class="lbl" x="314" y="188">data out</text><text class="lbl" x="314" y="212">tag</text>
+            <path class="wire" d="M460 100 H500"/><path class="head" d="M500 100 l-8 -4 v8z"/>
+            <path class="wire" d="M500 196 H460"/><path class="head" d="M461 196 l8 -4 v8z"/>
+            <rect class="box mine" x="500" y="30" width="330" height="214"/>
+            <text class="lbl b" x="514" y="54">ASCON-128 core</text>
+            <g transform="translate(514,66)">
+              <rect class="box cell" x="0" width="66" height="28"/><text class="lbl s c" x="33" y="18">Init</text>
+              <rect class="box cell" x="80" width="66" height="28"/><text class="lbl s c" x="113" y="18">Assoc.</text>
+              <rect class="box cell" x="160" width="66" height="28"/><text class="lbl s c" x="193" y="18">Data</text>
+              <rect class="box cell" x="240" width="62" height="28"/><text class="lbl s c" x="271" y="18">Final</text>
+              <path class="wire" d="M66 14 H80 M146 14 H160 M226 14 H240"/>
+            </g>
+            <text class="lbl m" x="514" y="114">mode state machine</text>
+            <rect class="box" x="514" y="124" width="302" height="34"/>
+            <g id="state"></g>
+            <text class="lbl m" x="514" y="174">permutation round, 12 or 6 times</text>
+            <g transform="translate(514,182)">
+              <rect class="box cell" x="0" width="92" height="40"/><text class="lbl s" x="8" y="17">add round</text><text class="lbl s" x="8" y="32">constant</text>
+              <rect class="box cell" x="104" width="92" height="40"/><text class="lbl s" x="112" y="17">5-bit S-box</text><text class="lbl s" x="112" y="32">layer</text>
+              <rect class="box cell" x="208" width="94" height="40"/><text class="lbl s" x="216" y="17">linear</text><text class="lbl s" x="216" y="32">diffusion</text>
+              <path class="wire" d="M92 20 H104 M196 20 H208"/>
+            </g>
+            <path class="wire hot" d="M816 202 H822 V141 H816"/><path class="head hot" d="M817 141 l8 -4 v8z"/>
+            <rect class="box mine" x="500" y="270" width="300" height="70"/>
+            <text class="lbl b" x="514" y="290">BCH decoder</text>
+            <g transform="translate(514,300)">
+              <rect class="box cell" x="0" width="66" height="30"/><text class="lbl s c" x="33" y="19">syndromes</text>
+              <rect class="box cell" x="76" width="84" height="30"/><text class="lbl s c" x="118" y="19">error locator</text>
+              <rect class="box cell" x="170" width="54" height="30"/><text class="lbl s c" x="197" y="19">Chien</text>
+              <rect class="box cell" x="234" width="38" height="30"/><text class="lbl s c" x="253" y="19">fix</text>
+              <path class="wire" d="M66 15 H76 M160 15 H170 M224 15 H234"/>
+            </g>
+            <path class="wire" d="M650 270 V244"/><path class="head" d="M650 245 l-4 8 h8z"/><text class="sig" x="658" y="262">128-bit key</text>
+            <rect x="840" y="270" width="100" height="70" fill="url(#hK)" stroke="var(--ink)" stroke-width="1.4"/>
+            <rect x="848" y="280" width="84" height="22" fill="var(--canvas)"/><text class="lbl b" x="854" y="296">SRAM PUF</text>
+            <path class="wire" d="M840 318 H800"/><path class="head" d="M801 318 l8 -4 v8z"/><text class="sig" x="802" y="356">noisy bits</text>
+            <text class="lbl m" x="20" y="374">Physical flow on GF22FDX. Filled: done. Outlined: in progress now.</text>
+            <g transform="translate(20,386)">
+              <rect class="box done" x="0" width="84" height="34"/><text class="lbl inv c" x="42" y="22">RTL</text>
+              <rect class="box done" x="92" width="84" height="34"/><text class="lbl inv c" x="134" y="22">Verify</text>
+              <rect class="box done" x="184" width="84" height="34"/><text class="lbl inv c" x="226" y="22">Synthesis</text>
+              <rect class="box" x="276" width="84" height="34"/><text class="lbl c" x="318" y="22">Floorplan</text>
+              <rect class="box" x="368" width="84" height="34"/><text class="lbl c" x="410" y="22">Power</text>
+              <rect class="box" x="460" width="84" height="34"/><text class="lbl c" x="502" y="22">Place</text>
+              <rect class="box" x="552" width="84" height="34"/><text class="lbl c" x="594" y="22">CTS</text>
+              <rect class="box" x="644" width="84" height="34"/><text class="lbl c" x="686" y="22">Route</text>
+              <rect class="box" x="736" width="84" height="34"/><text class="lbl c" x="778" y="22">STA</text>
+              <rect class="box" x="828" width="92" height="34"/><text class="lbl c" x="874" y="22">DRC, LVS</text>
+            </g>
+          </svg>
+          </div>
+          <figcaption><span class="key"></span>My blocks. The core runs the four phases of the mode on a 320-bit state. Each permutation round adds a constant, applies the S-box layer and mixes each 64-bit word.</figcaption>
+        </figure>
+      </article>
+
+      <!-- CHI -->
+      <article class="project" id="chi">
+        <div class="ptitle"><h3>Features for a cache-coherent interconnect</h3><span class="meta">AQL Tech with Akeana, 2024 to 2025<br>AMBA CHI, Xcelium, IMC</span></div>
+        <div class="cols">
+          <p>In a CHI system the home node keeps the caches coherent and tracks in a directory who holds which line. I added the parts that make such a block usable in a real chip: control and status registers, interrupt generation, performance counters and debug access to the directory.</p>
+          <p>I also implemented handling of Non-Data errors and the direct write transfer, where write data goes straight from the requester to memory. After RTL freeze I wrote assertions and cover properties for the home node and helped the verification team close coverage.</p>
+        </div>
+        <figure class="view">
+          <span class="cellname mono">chi_hn_f</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 520" role="img" aria-label="CHI topology with requesters, home node and memory, and a message sequence chart of a direct write transfer">
+            <text class="lbl m" x="20" y="24">Requesters</text>
+            <rect class="box" x="20" y="36" width="190" height="48"/><text class="lbl" x="34" y="65">CPU cluster</text><text class="sig" x="150" y="65">RN-F</text>
+            <rect class="box" x="20" y="100" width="190" height="48"/><text class="lbl" x="34" y="129">CPU cluster</text><text class="sig" x="150" y="129">RN-F</text>
+            <rect class="box" x="20" y="164" width="190" height="48"/><text class="lbl" x="34" y="193">IO master</text><text class="sig" x="150" y="193">RN-I</text>
+            <path class="wire" d="M210 54 H340 M210 118 H340 M210 182 H340"/>
+            <path class="head" d="M340 54 l-8 -4 v8z M340 118 l-8 -4 v8z M340 182 l-8 -4 v8z"/>
+            <path class="wire hot" d="M340 70 H212 M340 134 H212"/><path class="head hot" d="M211 70 l8 -4 v8z M211 134 l8 -4 v8z"/>
+            <text class="sig" x="232" y="46">REQ, DAT</text><text class="sig" x="250" y="88" style="fill:var(--m2)">snoop</text>
+            <rect class="box" x="340" y="20" width="300" height="200"/>
+            <text class="lbl b" x="356" y="44">Home node</text><text class="sig" x="590" y="44">HN-F</text>
+            <rect class="box mine" x="356" y="56" width="268" height="32"/><text class="lbl" x="368" y="77">Directory, with debug read access</text>
+            <rect class="box mine" x="356" y="96" width="130" height="32"/><text class="lbl" x="368" y="117">CSRs</text>
+            <rect class="box mine" x="494" y="96" width="130" height="32"/><text class="lbl" x="506" y="117">Interrupts</text>
+            <rect class="box mine" x="356" y="136" width="268" height="32"/><text class="lbl" x="368" y="157">Performance counters</text>
+            <rect class="box mine" x="356" y="176" width="268" height="32"/><text class="lbl" x="368" y="197">Non-Data error response</text>
+            <path class="wire" d="M640 118 H760"/><path class="head" d="M760 118 l-8 -4 v8z"/><text class="sig" x="662" y="108">REQ, DAT</text>
+            <rect class="box" x="760" y="90" width="180" height="58"/><text class="lbl" x="776" y="124">Memory</text><text class="sig" x="884" y="124">SN-F</text>
+            <line class="grid" x1="20" y1="252" x2="940" y2="252" style="stroke:var(--line)"/>
+            <text class="lbl b" x="20" y="282">Direct write transfer, simplified</text>
+            <rect class="box" x="90" y="298" width="120" height="30"/><text class="lbl c" x="150" y="318">RN-I</text>
+            <rect class="box mine" x="430" y="298" width="120" height="30"/><text class="lbl c" x="490" y="318">HN-F</text>
+            <rect class="box" x="770" y="298" width="120" height="30"/><text class="lbl c" x="830" y="318">SN-F</text>
+            <path class="wire life" d="M150 328 V510 M490 328 V510 M830 328 V510"/>
+            <path class="wire" d="M150 356 H490"/><path class="head" d="M490 356 l-8 -4 v8z"/><text class="lbl s" x="170" y="350">write request</text>
+            <path class="wire" d="M490 386 H830"/><path class="head" d="M830 386 l-8 -4 v8z"/><text class="lbl s" x="510" y="380">write request, direct write flag set</text>
+            <path class="wire via" d="M830 418 H150"/><path class="head via" d="M151 418 l9 -5 v10z"/><text class="lbl s" x="560" y="410">buffer ready, sent straight to the requester</text>
+            <path class="wire via" d="M150 450 H830"/><path class="head via" d="M830 450 l-9 -5 v10z"/><text class="lbl s" x="170" y="442">write data, skips the home node</text>
+            <path class="wire" d="M830 478 H490"/><path class="head" d="M491 478 l8 -4 v8z"/><text class="lbl s" x="600" y="472">complete</text>
+            <path class="wire" d="M490 502 H150"/><path class="head" d="M151 502 l8 -4 v8z"/><text class="lbl s" x="300" y="496">complete</text>
+          </svg>
+          </div>
+          <figcaption><span class="key"></span>My features in the home node. <span class="key alt"></span>The shortcut: data moves once, directly from the requester to memory.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Core -->
+      <article class="project narrow" id="core">
+        <div class="ptitle"><h3>My own five-stage RISC-V core</h3><span class="meta">Personal project<br>RV32I, SystemVerilog, FPGA</span></div>
+        <p class="read">A pipeline with a tournament branch predictor that reaches about 90% accuracy. Fetch runs ahead speculatively and a mispredict flushes the wrong path. I took it through synthesis, place and route, timing analysis and LVS, and ran it on an FPGA.</p>
+        <figure class="view">
+          <span class="cellname mono">rv32i_core</span>
+          <div class="scroll">
+          <svg viewBox="0 0 560 290" role="img" aria-label="Tournament predictor with local and global tables and a chooser, feeding a five stage pipeline with a flush path">
+            <text class="lbl m" x="10" y="14">Tournament predictor</text>
+            <rect class="box mine" x="10" y="22" width="110" height="26"/><text class="lbl s" x="18" y="39">local history</text>
+            <rect class="box mine" x="10" y="56" width="110" height="26"/><text class="lbl s" x="18" y="73">local table</text>
+            <rect class="box mine" x="140" y="22" width="110" height="26"/><text class="lbl s" x="148" y="39">global history</text>
+            <rect class="box mine" x="140" y="56" width="110" height="26"/><text class="lbl s" x="148" y="73">global table</text>
+            <rect class="box mine" x="270" y="56" width="90" height="26"/><text class="lbl s" x="278" y="73">chooser</text>
+            <path class="wire" d="M65 48 V56 M195 48 V56"/>
+            <path class="box mine" d="M110 100 H210 L196 124 H124 Z"/><text class="lbl s c" x="160" y="116">pick</text>
+            <path class="wire" d="M65 82 V92 H130 V100 M195 82 V92 H190 V100 M315 82 V112 H204"/>
+            <path class="wire" d="M160 124 V136 H56 V150"/><path class="head" d="M56 150 l-4 -8 h8z"/>
+            <text class="lbl m" x="166" y="146">predicted pc</text>
+            <g transform="translate(10,150)">
+              <rect class="box" x="0" width="96" height="70"/><text class="lbl b" x="10" y="20">IF</text><text class="lbl m" x="10" y="40">pc, fetch</text>
+              <rect class="box" x="108" width="96" height="70"/><text class="lbl b" x="118" y="20">ID</text><text class="lbl m" x="118" y="40">decode,</text><text class="lbl m" x="118" y="56">registers</text>
+              <rect class="box" x="216" width="96" height="70"/><text class="lbl b" x="226" y="20">EX</text><text class="lbl m" x="226" y="40">ALU, branch</text><text class="lbl m" x="226" y="56">resolve</text>
+              <rect class="box" x="324" width="96" height="70"/><text class="lbl b" x="334" y="20">MEM</text><text class="lbl m" x="334" y="40">data, MMIO</text>
+              <rect class="box" x="432" width="96" height="70"/><text class="lbl b" x="442" y="20">WB</text><text class="lbl m" x="442" y="40">write back</text>
+              <path class="wire" d="M96 35 H108 M204 35 H216 M312 35 H324 M420 35 H432"/>
+            </g>
+            <path class="wire hot" d="M274 150 V134 H340 V82"/><path class="head hot" d="M340 83 l-4 8 h8z"/><text class="lbl m" x="350" y="128">update</text>
+            <path class="wire hot" d="M274 220 V252 H56 V220"/><path class="head hot" d="M56 221 l-4 8 h8z"/>
+            <path class="wire hot" d="M164 252 V220"/><path class="head hot" d="M164 221 l-4 8 h8z"/>
+            <text class="lbl m" x="64" y="276">mispredict: flush IF and ID, redirect fetch</text>
+          </svg>
+          </div>
+        </figure>
+      </article>
+
+      <!-- Assembler -->
+      <article class="project" id="asm">
+        <div class="ptitle"><h3>An assembler for RV32I</h3><span class="meta">NUST Chip Design Center, 2024<br>RV32I</span></div>
+        <p class="read">During my training I wrote an assembler for RV32I. I write a program in assembly, the assembler turns each instruction into its 32-bit machine code and saves the words in a .mem file, and the core loads that file into its instruction memory and runs the program.</p>
+        <figure class="view">
+          <span class="cellname mono">asm_flow</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 320" role="img" aria-label="Assembly source goes into the assembler, which writes 32-bit machine words to a .mem file that the RV32I core loads and runs. Below, the add instruction split into its bit fields.">
+            <rect class="box" x="20" y="40" width="250" height="170"/>
+            <text class="lbl b" x="34" y="64">program.s</text>
+            <rect class="box mine" x="26" y="127" width="238" height="19"/>
+            <text class="sig ink" x="34" y="92" style="font-size:12px" xml:space="preserve">addi x1, x0, 5</text><text class="sig ink" x="34" y="116" style="font-size:12px" xml:space="preserve">addi x2, x0, 7</text><text class="sig ink" x="34" y="140" style="font-size:12px" xml:space="preserve">add  x3, x1, x2</text><text class="sig ink" x="34" y="164" style="font-size:12px" xml:space="preserve">sw   x3, 0(x0)</text><text class="sig ink" x="34" y="188" style="font-size:12px" xml:space="preserve">beq  x0, x0, 0</text>
+            <path class="wire" d="M270 125 H300"/><path class="head" d="M300 125 l-8 -4 v8z"/>
+            <rect class="box mine" x="300" y="40" width="200" height="170"/>
+            <text class="lbl b" x="314" y="64">Assembler</text>
+            <rect class="box cell" x="314" y="76" width="172" height="26"/><text class="lbl s" x="324" y="93">read an instruction</text>
+            <rect class="box cell" x="314" y="108" width="172" height="26"/><text class="lbl s" x="324" y="125">find opcode and format</text>
+            <rect class="box cell" x="314" y="140" width="172" height="26"/><text class="lbl s" x="324" y="157">encode the fields</text>
+            <rect class="box cell" x="314" y="172" width="172" height="26"/><text class="lbl s" x="324" y="189">write a 32-bit word</text>
+            <path class="wire" d="M500 125 H530"/><path class="head" d="M530 125 l-8 -4 v8z"/>
+            <rect class="box" x="530" y="40" width="260" height="170"/>
+            <text class="lbl b" x="542" y="64">program.mem</text>
+            <rect class="box mine" x="536" y="127" width="248" height="19"/>
+            <text class="sig ink" x="540" y="92" style="font-size:9.6px;letter-spacing:-0.2px">00000000010100000000000010010011</text><text class="sig ink" x="540" y="116" style="font-size:9.6px;letter-spacing:-0.2px">00000000011100000000000100010011</text><text class="sig ink" x="540" y="140" style="font-size:9.6px;letter-spacing:-0.2px">00000000001000001000000110110011</text><text class="sig ink" x="540" y="164" style="font-size:9.6px;letter-spacing:-0.2px">00000000001100000010000000100011</text><text class="sig ink" x="540" y="188" style="font-size:9.6px;letter-spacing:-0.2px">00000000000000000000000001100011</text>
+            <path class="wire" d="M790 125 H820"/><path class="head" d="M820 125 l-8 -4 v8z"/>
+            <rect class="box" x="820" y="40" width="120" height="170"/>
+            <text class="lbl b" x="832" y="64">RV32I core</text>
+            <rect class="box cell" x="832" y="78" width="96" height="44"/><text class="lbl s" x="840" y="96">loads into</text><text class="lbl s" x="840" y="112">instr. memory</text>
+            <rect class="box cell" x="832" y="132" width="96" height="62"/><text class="lbl s" x="840" y="152">fetches and</text><text class="lbl s" x="840" y="168">runs the</text><text class="lbl s" x="840" y="184">program</text>
+            <text class="lbl m" x="20" y="238">The highlighted line, add x3, x1, x2, as the assembler packs it:</text>
+            <rect class="box" x="32" y="262" width="196" height="30"/><text class="lbl s" x="38" y="256">funct7</text><text class="sig ink c" x="130.0" y="281" style="text-anchor:middle">0000000</text><text class="sig" x="34" y="308">31</text><rect class="box mine" x="228" y="262" width="140" height="30"/><text class="lbl s" x="234" y="256">rs2 = x2</text><text class="sig ink c" x="298.0" y="281" style="text-anchor:middle">00010</text><text class="sig" x="230" y="308">24</text><rect class="box mine" x="368" y="262" width="140" height="30"/><text class="lbl s" x="374" y="256">rs1 = x1</text><text class="sig ink c" x="438.0" y="281" style="text-anchor:middle">00001</text><text class="sig" x="370" y="308">19</text><rect class="box" x="508" y="262" width="84" height="30"/><text class="lbl s" x="514" y="256">funct3</text><text class="sig ink c" x="550.0" y="281" style="text-anchor:middle">000</text><text class="sig" x="510" y="308">14</text><rect class="box mine" x="592" y="262" width="140" height="30"/><text class="lbl s" x="598" y="256">rd = x3</text><text class="sig ink c" x="662.0" y="281" style="text-anchor:middle">00011</text><text class="sig" x="594" y="308">11</text><rect class="box" x="732" y="262" width="196" height="30"/><text class="lbl s" x="738" y="256">opcode</text><text class="sig ink c" x="830.0" y="281" style="text-anchor:middle">0110011</text><text class="sig" x="734" y="308">6</text><text class="sig" x="920" y="308">0</text>
+          </svg>
+          </div>
+          <figcaption>A real example: these five lines and their exact RV32I encodings. The last instruction branches to itself, a common way to stop a test program.</figcaption>
+        </figure>
+      </article>
+
+      <!-- UVM -->
+      <article class="project narrow" id="uvm">
+        <div class="ptitle"><h3>A UVM testbench from scratch</h3><span class="meta">NUST Chip Design Center, 2024<br>UVM, SVA</span></div>
+        <p class="read">An SPI slave with a Wishbone master interface. I wrote the test plan first, then a self-checking environment with constrained-random sequences, functional coverage and assertions that catch protocol corner cases.</p>
+        <figure class="view">
+          <span class="cellname mono">spi_wb_env</span>
+          <div class="scroll">
+          <svg viewBox="0 0 560 290" role="img" aria-label="UVM environment with SPI agent, DUT with assertions, Wishbone monitor, scoreboard with reference model and coverage">
+            <rect class="box ghost" x="4" y="4" width="552" height="282"/><text class="lbl m" x="14" y="22">test: constrained-random sequences</text>
+            <rect class="box" x="18" y="32" width="524" height="242"/><text class="lbl m" x="28" y="50">environment</text>
+            <rect class="box" x="30" y="60" width="200" height="126"/><text class="lbl b" x="42" y="80">SPI agent</text>
+            <rect class="box mine" x="42" y="92" width="88" height="30"/><text class="lbl s" x="50" y="111">sequencer</text>
+            <rect class="box mine" x="42" y="142" width="88" height="30"/><text class="lbl s" x="50" y="161">driver</text>
+            <rect class="box mine" x="140" y="92" width="80" height="30"/><text class="lbl s" x="148" y="111">monitor</text>
+            <path class="wire" d="M86 122 V142"/><path class="head" d="M86 142 l-4 -8 h8z"/>
+            <path class="wire" d="M130 157 H270"/><path class="head" d="M270 157 l-8 -4 v8z"/>
+            <path class="wire" d="M180 157 V122"/><path class="head" d="M180 123 l-4 8 h8z"/>
+            <text class="sig" x="196" y="150">SPI</text>
+            <rect class="box" x="270" y="110" width="120" height="70"/><text class="lbl b" x="282" y="134">DUT</text><text class="lbl m" x="282" y="154">SPI slave to</text><text class="lbl m" x="282" y="170">Wishbone master</text>
+            <rect class="box mine2" x="344" y="96" width="40" height="22"/><text class="sig ink" x="350" y="111">SVA</text>
+            <path class="wire" d="M390 145 H420"/><path class="head" d="M420 145 l-8 -4 v8z"/><text class="sig" x="394" y="136">WB</text>
+            <rect class="box mine" x="420" y="110" width="110" height="70"/><text class="lbl s" x="430" y="140">Wishbone</text><text class="lbl s" x="430" y="156">monitor</text>
+            <rect class="box mine" x="270" y="206" width="260" height="56"/><text class="lbl s" x="282" y="230">scoreboard with</text><text class="lbl s" x="282" y="246">reference model</text>
+            <path class="wire" d="M475 180 V206"/><path class="head" d="M475 206 l-4 -8 h8z"/>
+            <path class="wire" d="M220 107 H244 V230 H270"/><path class="head" d="M270 230 l-8 -4 v8z"/>
+            <rect class="box mine" x="30" y="206" width="180" height="56"/><text class="lbl s" x="42" y="230">functional</text><text class="lbl s" x="42" y="246">coverage</text>
+            <path class="wire" d="M244 230 H226 V240 H210"/><path class="head" d="M211 240 l8 -4 v8z"/>
+          </svg>
+          </div>
+        </figure>
+      </article>
+    </section>
+
+    <section id="path">
+      <h2>Path</h2>
+      <div class="chart" role="table" aria-label="Timeline">
+        <div class="axis" aria-hidden="true"><i></i><span>2018</span><span>2019</span><span>2020</span><span>2021</span><span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span><span>2027</span></div>
+        <div class="row"><div class="lab"><b>NED University, Karachi</b><span>B.E. Electronic Engineering, CGPA 3.72 of 4</span><span class="when">2018 to 2022</span></div><div class="seg" style="grid-column: 3 / 12"></div></div>
+        <div class="row"><div class="lab"><b>Research internship</b><span>VCO and bias of a 65 nm PLL</span><span class="when">Dec 2021 to Mar 2022</span></div><div class="seg work" style="grid-column: 9 / 11"></div></div>
+        <div class="row"><div class="lab"><b>NUST Chip Design Center</b><span>RTL, RISC-V, UVM, an RV32I assembler</span><span class="when">May to Sep 2024</span></div><div class="seg work" style="grid-column: 14 / 16"></div></div>
+        <div class="row"><div class="lab"><b>AQL Tech with Akeana</b><span>RTL on an AMBA CHI interconnect</span><span class="when">Oct 2024 to Sep 2025</span></div><div class="seg work" style="grid-column: 15 / 18"></div></div>
+        <div class="row"><div class="lab"><b>TU Munich</b><span>M.Sc. Microelectronics and Chip Design</span><span class="when">Since Oct 2025</span></div><div class="seg" style="grid-column: 17 / 22"></div></div>
+        <div class="row"><div class="lab"><b>Quintauris, Munich</b><span>ACLIC and Hazard3, RISC-V TG</span><span class="when">Apr to Dec 2026</span></div><div class="seg work" style="grid-column: 18 / 20"></div></div>
+        <div class="row"><div class="lab"><b>AI hardware</b><span>ESD4ML at TUM, MAC unit</span><span class="when">From late 2026</span></div><div class="seg now" style="grid-column: 19 / 22"></div></div>
+      </div>
+
+      <dl class="stack">
+        <div><dt>Design</dt><dd>SystemVerilog, Verilog, RISC-V, pipelines and branch prediction, interrupt controllers, AMBA CHI and APB</dd></div>
+        <div><dt>Verification</dt><dd>UVM, SVA, constrained random, coverage closure, Xcelium, IMC, QuestaSim</dd></div>
+        <div><dt>Implementation</dt><dd>Synthesis, STA, place and route with Fusion Compiler and Genus, LVS</dd></div>
+        <div><dt>Scripting</dt><dd>Python, Tcl, Bash, Make, Git, Linux</dd></div>
+      </dl>
+    </section>
+
+    <section id="contact" class="contact">
+      <h2>Let's build something.</h2>
+      <p class="read" style="color:var(--muted);margin:0 0 6px">Hiring for RTL design, verification or AI hardware in Munich? Write to me.</p>
+      <a class="mail" href="mailto:saad.mushtaq@tum.de">saad.mushtaq@tum.de</a>
+      <div class="actions">
+        <a class="btn" href="Saad_Mushtaq_CV.pdf" download>Download CV</a>
+        <a class="btn" href="https://www.linkedin.com/in/saad-mushtaq-sm">LinkedIn</a>
+        <a class="btn" href="https://github.com/Saad-Mushtaq">GitHub</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Saad Mushtaq, Munich. English fluent, German A1.</span>
+    <button id="theme" type="button">Light or dark</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, text) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var root = document.documentElement;
+  try { var t = localStorage.getItem("theme"); if (t) root.setAttribute("data-theme", t); } catch (e) {}
+  document.getElementById("theme").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var dark = cur === "dark" || (!cur && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
+
+  /* ---------- systolic array: output stationary, C = A x B ---------- */
+  (function () {
+  var N = 4, GX = 150, GY = 130, P = 84, S = 62, GAP = P - S;
+  var sa = document.getElementById("sa"), cyc = document.getElementById("cyc"), note = document.getElementById("saNote");
+  document.getElementById("cycN").textContent = String(3 * N - 2).padStart(2, "0");
+  sa.appendChild(el("text", { "class": "axl", x: 12, y: GY - 14 }, "A rows"));
+  sa.appendChild(el("text", { "class": "axl", x: GX, y: 18 }, "B columns"));
+  var lanes = el("g", {}), qA = el("g", { "class": "q" }), qB = el("g", { "class": "q" }), toks = el("g", {}), peG = el("g", {});
+  sa.appendChild(lanes); sa.appendChild(qA); sa.appendChild(qB); sa.appendChild(peG); sa.appendChild(toks);
+  for (var i = 0; i < N; i++) {
+    var cy = GY + i * P + S / 2, cx = GX + i * P + S / 2;
+    lanes.appendChild(el("line", { "class": "lane", x1: 10, x2: GX + N * P - GAP, y1: cy, y2: cy }));
+    lanes.appendChild(el("line", { "class": "lane", y1: 28, y2: GY + N * P - GAP, x1: cx, x2: cx }));
+  }
+  var pe = [], accT = [];
+  for (var r = 0; r < N; r++) { pe.push([]); accT.push([]);
+    for (var c = 0; c < N; c++) {
+      var x = GX + c * P, y = GY + r * P;
+      var b = el("rect", { "class": "pe", x: x, y: y, width: S, height: S }); peG.appendChild(b); pe[r].push(b);
+      peG.appendChild(el("text", { "class": "pel", x: x + 5, y: y + 12 }, "c" + r + c));
+      var tv = el("text", { "class": "accv", x: x + S / 2, y: y + S / 2 + 9 }, "0"); peG.appendChild(tv); accT[r].push(tv);
+    }
+  }
+  function rnd() { var m = []; for (var i = 0; i < N; i++) { m.push([]); for (var j = 0; j < N; j++) m[i].push(Math.floor(Math.random() * 4)); } return m; }
+  var A, B, acc, t;
+  function token(cls, x, y, v) {
+    var g = el("g", { "class": "tok " + cls });
+    g.appendChild(el("rect", { x: x - 9, y: y - 8, width: 18, height: 16, rx: 2 }));
+    g.appendChild(el("text", { x: x, y: y + 4 }, String(v))); toks.appendChild(g);
+  }
+  function qbox(g, x, y, v) { g.appendChild(el("rect", { x: x - 9, y: y - 8, width: 18, height: 16 })); g.appendChild(el("text", { x: x, y: y + 4 }, String(v))); }
+  function draw() {
+    toks.innerHTML = ""; qA.innerHTML = ""; qB.innerHTML = "";
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      var k = t - i - j, on = k >= 0 && k < N;
+      pe[i][j].setAttribute("class", "pe" + (on ? " on" : (k >= N ? " done" : "")));
+      accT[i][j].textContent = acc[i][j];
+      if (on) {
+        token("tokA", GX + j * P - GAP / 2, GY + i * P + S / 2, A[i][k]);
+        token("tokB", GX + j * P + S / 2, GY + i * P - GAP / 2, B[k][j]);
+      }
+    }
+    /* waiting operands, skewed by one clock per row and column */
+    for (var i2 = 0; i2 < N; i2++) for (var k2 = 0; k2 < N; k2++) {
+      var wait = i2 + k2 - t;
+      if (wait > 0) {
+        qbox(qA, GX - GAP / 2 - wait * 22, GY + i2 * P + S / 2, A[i2][k2]);
+        qbox(qB, GX + i2 * P + S / 2, GY - GAP / 2 - wait * 22, B[k2][i2]);
+      }
+    }
+    cyc.textContent = String(Math.max(0, Math.min(t + 1, 3 * N - 2))).padStart(2, "0");
+  }
+  function reset() { A = rnd(); B = rnd(); acc = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; t = -1; draw(); }
+  function step() {
+    t++;
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) { var k = t - i - j; if (k >= 0 && k < N) acc[i][j] += A[i][k] * B[k][j]; }
+    draw();
+  }
+  function check() {
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) { var s = 0; for (var k = 0; k < N; k++) s += A[i][k] * B[k][j]; if (s !== acc[i][j]) return false; }
+    return true;
+  }
+  var base = note.textContent;
+  reset();
+  if (reduce) { for (var s0 = 0; s0 < 3 * N - 2; s0++) step(); note.textContent = base + (check() ? " Checked against A x B in this page: match." : ""); }
+  else {
+    var phase = 0, timer = null, vis = true;
+    function tick() {
+      if (t < 3 * N - 3) { step(); if (t === 3 * N - 3) note.textContent = base + (check() ? " Checked against A x B in this page: match." : " Mismatch."); }
+      else if (++phase > 4) { phase = 0; note.textContent = base; reset(); }
+    }
+    function run(on) { if (on && !timer) timer = setInterval(tick, 650); if (!on && timer) { clearInterval(timer); timer = null; } }
+    new IntersectionObserver(function (en) { vis = en[0].isIntersecting; run(vis && !document.hidden); }).observe(sa);
+    document.addEventListener("visibilitychange", function () { run(vis && !document.hidden); });
+  }
+
+  })();
+
+  /* mini array inside the system view */
+  var mini = document.getElementById("miniArray");
+  for (var mr = 0; mr < 2; mr++) for (var mc = 0; mc < 6; mc++) mini.appendChild(el("rect", { "class": "box cell", x: 496 + mc * 28, y: 100 + mr * 28, width: 22, height: 22 }));
+
+  /* diagrams wire themselves up in clocked steps when they scroll into view */
+  if (!reduce && "IntersectionObserver" in window) {
+    var views = document.querySelectorAll(".view svg");
+    views.forEach(function (v) {
+      v.querySelectorAll("path.wire:not(.hot):not(.life)").forEach(function (w) { try { w.style.setProperty("--len", Math.ceil(w.getTotalLength()) + 1); } catch (e) {} });
+      v.classList.add("draw-pending");
+    });
+    var vio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (!e.isIntersecting) return; e.target.classList.add("drawing"); e.target.classList.remove("draw-pending"); vio.unobserve(e.target); });
+    }, { threshold: 0.25 });
+    views.forEach(function (v) { vio.observe(v); });
+  }
+
+  /* ---------- precedence matrix in the ACLIC diagram ---------- */
+  var pm = document.getElementById("pmatrix");
+  var lv = [5, 1, 2, 3], act = [1, 0, 1, 0];
+  for (var i2 = 0; i2 < 4; i2++) {
+    var cy2 = 120 + i2 * 36, wins = act[i2];
+    for (var j2 = 0; j2 < 4; j2++) {
+      var x2 = 556 + j2 * 34, diag = i2 === j2, bit = lv[i2] > lv[j2] ? 1 : 0;
+      if (!diag && act[j2] && !bit) wins = 0;
+      pm.appendChild(el("rect", { "class": "box cell" + (diag ? " diag" : ""), x: x2, y: cy2 - 13, width: 30, height: 26 }));
+      pm.appendChild(el("text", { "class": "lbl s c" + (diag ? " m" : ""), x: x2 + 15, y: cy2 + 5 }, diag ? "-" : String(bit)));
+    }
+    pm.appendChild(el("rect", { "class": "box cell" + (wins ? " mine2" : ""), x: 704, y: cy2 - 13, width: 34, height: 26 }));
+    pm.appendChild(el("text", { "class": "lbl s c", x: 721, y: cy2 + 5 }, String(wins)));
+  }
+
+  /* ---------- ACLIC register table ---------- */
+  var cells = document.getElementById("regcells");
+  var regs = [["1","1","level","5"],["0","1","edge","1"],["1","1","level","2"],["0","0","edge","3"]];
+  var cols = [334, 392, 444, 500], widths = [44, 44, 46, 32];
+  regs.forEach(function (row, i) {
+    var cy = 120 + i * 36;
+    row.forEach(function (v, j) {
+      cells.appendChild(el("rect", { "class": "box cell", x: cols[j], y: cy - 12, width: widths[j], height: 24 }));
+      cells.appendChild(el("text", { "class": "lbl s c", x: cols[j] + widths[j] / 2, y: cy + 5 }, v));
+    });
+  });
+
+  /* ---------- APB3 bundle ---------- */
+  var apb = document.getElementById("apb");
+  [["PSEL",1],["PENABLE",1],["PWRITE",1],["PADDR",1],["PWDATA",1],["PRDATA",0],["PREADY",0]].forEach(function (s, i) {
+    var yy = 66 + i * 24;
+    apb.appendChild(el("path", { "class": "wire thin", d: "M116 " + yy + " H300" }));
+    apb.appendChild(el("path", { "class": "head", d: s[1] ? "M300 " + yy + " l-7 -3.5 v7z" : "M117 " + yy + " l7 -3.5 v7z" }));
+    apb.appendChild(el("text", { "class": "sig", x: 140, y: yy - 4 }, s[0]));
+  });
+
+  /* ---------- ASCON state words ---------- */
+  var st = document.getElementById("state");
+  for (var w = 0; w < 5; w++) {
+    var sx = 518 + w * 59.6;
+    st.appendChild(el("rect", { "class": "box cell", x: sx, y: 128, width: 55, height: 26 }));
+    st.appendChild(el("text", { "class": "lbl s c", x: sx + 27.5, y: 145 }, "x" + w));
+  }
+
+  /* ---------- waveform ---------- */
+  var svg = document.getElementById("wave");
+  var X0 = 170, STEP = 38.5, N = 20, H = 22;
+  var rows = [
+    { name: "clk", type: "clk" },
+    { name: "irq_uart", note: "level 2", type: "bit", v: [0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0] },
+    { name: "irq_timer", note: "level 5", type: "bit", v: [0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0] },
+    { name: "claim", type: "bit", red: 1, v: [0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0] },
+    { name: "claim_id", type: "bus", segs: [[0,7,""],[7,14,"timer"],[14,20,"uart"]] },
+    { name: "trap", type: "bit", red: 1, v: [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0] },
+    { name: "pc", type: "bus", segs: [[0,9,"main"],[9,16,"timer handler"],[16,20,"uart handler"]] }
+  ];
+  for (var gc = 0; gc <= N; gc++) svg.appendChild(el("line", { "class": "grid", x1: X0 + gc * STEP, x2: X0 + gc * STEP, y1: 10, y2: 310 }));
+  var defs = el("defs", {}), clip = el("clipPath", { id: "reveal" });
+  var clipRect = el("rect", { x: 0, y: 0, width: X0, height: 330 });
+  clip.appendChild(clipRect); defs.appendChild(clip); svg.appendChild(defs);
+  var waves = el("g", { "clip-path": "url(#reveal)" });
+  rows.forEach(function (rw, i) {
+    var top = 20 + i * 42, hi = top, lo = top + H, mid = top + H / 2, d = "";
+    svg.appendChild(el("text", { "class": "sig ink", x: 8, y: mid + 4 }, rw.name));
+    if (rw.note) svg.appendChild(el("text", { "class": "sig", x: 96, y: mid + 4 }, rw.note));
+    if (rw.type === "clk") {
+      d = "M" + X0 + " " + lo;
+      for (var q = 0; q < N; q++) { var xx = X0 + q * STEP; d += " V" + hi + " H" + (xx + STEP / 2) + " V" + lo + " H" + (xx + STEP); }
+      waves.appendChild(el("path", { "class": "wave clk", d: d }));
+    } else if (rw.type === "bit") {
+      var yv = rw.v[0] ? hi : lo; d = "M" + X0 + " " + yv;
+      for (var q2 = 0; q2 < N; q2++) { var ny = rw.v[q2] ? hi : lo; if (ny !== yv) { d += " V" + ny; yv = ny; } d += " H" + (X0 + (q2 + 1) * STEP); }
+      waves.appendChild(el("path", { "class": "wave" + (rw.red ? " red" : ""), d: d }));
+    } else {
+      rw.segs.forEach(function (s) {
+        var a = X0 + s[0] * STEP, b = X0 + s[1] * STEP, e = 5;
+        var p = "M" + a + " " + mid + " L" + (a + e) + " " + hi + " H" + (b - e) + " L" + b + " " + mid + " L" + (b - e) + " " + lo + " H" + (a + e) + " Z";
+        if (s[2]) waves.appendChild(el("path", { "class": "busfill", d: p }));
+        waves.appendChild(el("path", { "class": "wave", d: p, "stroke-opacity": s[2] ? 1 : 0.45 }));
+        if (s[2]) waves.appendChild(el("text", { "class": "sig ink", x: a + 12, y: mid + 4 }, s[2]));
+      });
+    }
+  });
+  svg.appendChild(waves);
+  var cursor = el("line", { "class": "cursor", x1: X0, x2: X0, y1: 10, y2: 310 });
+  svg.appendChild(cursor);
+  var end = X0 + N * STEP;
+  function set(px) { clipRect.setAttribute("width", px); cursor.setAttribute("x1", px); cursor.setAttribute("x2", px); }
+  if (reduce || !("IntersectionObserver" in window)) { set(end); cursor.style.display = "none"; return; }
+  var played = false;
+  var io = new IntersectionObserver(function (entries) {
+    if (played || !entries[0].isIntersecting) return;
+    played = true; io.disconnect();
+    var dur = 2600, start = null;
+    function tick(ts) {
+      if (!start) start = ts;
+      var tt = Math.min(1, (ts - start) / dur);
+      set(X0 + Math.min(N, Math.ceil(tt * N)) * STEP);
+      if (tt < 1) requestAnimationFrame(tick);
+      else { cursor.style.transition = "opacity .6s"; cursor.style.opacity = "0"; }
+    }
+    requestAnimationFrame(tick);
+  }, { threshold: 0.5 });
+  io.observe(svg);
+})();
+</script>
+</body>
+</html>
