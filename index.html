@@ -192,6 +192,7 @@
   .view figcaption { font-size: 14.5px; color: var(--muted); padding: 12px 2px 12px; max-width: 90ch; position: relative; }
   .key { display: inline-block; width: 12px; height: 12px; background: var(--t1); border: 1px solid var(--acc); vertical-align: -1px; margin-right: 8px; border-radius: 2px; }
   .key.alt { background: var(--acc); }
+  .key.path { width: 18px; height: 3px; border: 0; border-radius: 2px; background: var(--cy); vertical-align: 3px; box-shadow: 0 0 6px rgba(90,215,240,.6); }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .scroll svg { min-width: 780px; }
   .narrow svg { max-width: 820px; margin: 0 auto; }
@@ -212,6 +213,9 @@
   .box.ghost { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; }
   .box.cell { stroke-width: 1; }
   .box.cell.diag { fill: rgba(255,255,255,0.08); }
+  .box.mem { fill: rgba(90,215,240,0.10); stroke: var(--cy); }
+  .etag rect { fill: rgba(167,139,250,0.22); stroke: rgba(167,139,250,0.85); stroke-width: 1; }
+  .etag text { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; fill: #e4dcff; }
   .wire { fill: none; stroke: rgba(238,241,246,0.7); stroke-width: 1.1; }
   .wire.thin { stroke-width: 1; stroke: var(--muted); }
   .wire.hot { stroke: var(--hot); stroke-width: 1.6; stroke-dasharray: 6 4; }
@@ -241,6 +245,10 @@
   .steps li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
     font-family: "Chakra Petch", sans-serif; font-weight: 700; color: #0a0b10; background: var(--iri); }
   .steps li b { color: var(--ink); }
+  .exts { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; padding: 4px 0 6px; }
+  .ext { padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); background: rgba(11,14,21,0.7); }
+  .ext b { color: var(--vio); font-size: 15px; font-weight: 500; }
+  .ext p { margin: 6px 0 0; color: #c9cfd9; font-size: 15px; line-height: 1.5; }
   .legend { margin: 6px 0 0; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
   .tk { display: inline-grid; place-items: center; width: 22px; height: 18px; border-radius: 3px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: #0a0b10; }
   .tk.a { background: var(--vio); } .tk.b { background: var(--cu); margin-left: 8px; } .tk.c { background: rgba(90,215,240,0.2); border: 1.5px solid var(--cy); margin-left: 8px; }
@@ -490,14 +498,128 @@
 
       <!-- ACLIC -->
       <article class="project" id="aclic">
-        <div class="phead"><div class="chipwrap" data-acc="vio"><div class="chipinner"><div class="chipsvg" data-code="SM-ACLIC" data-l2="RISC-V IRQ" data-l3="QUINTAURIS 26"></div><div class="sheen"></div></div></div><div class="ptext"><div class="ptitle"><h3>A fast interrupt controller for RISC-V</h3><span class="meta"><span class="lg inl" data-logo="quintauris"></span>Quintauris, 2026<br>SystemVerilog, Hazard3</span></div>
+        <div class="phead"><div class="chipwrap" data-acc="vio"><div class="chipinner"><div class="chipsvg" data-code="SM-ACLIC" data-l2="RISC-V IRQ" data-l3="QUINTAURIS 26"></div><div class="sheen"></div></div></div><div class="ptext"><div class="ptitle"><h3>A fast interrupt controller for RISC-V</h3><span class="meta"><span class="lg inl" data-logo="quintauris"></span>Quintauris, 2026<br>SystemVerilog, Hazard3, FPGA</span></div>
         <div class="cols">
-          <p>The RISC-V Fast Interrupt Task Group is defining ACLIC, a core-local interrupt controller with priorities and preemption. I implemented the full controller in RTL from the draft spec and connected it to Hazard3, an open-source three-stage core. The winner is picked by a precedence matrix: for every pair of interrupts, one bit built from their levels says which goes first.</p>
-          <p>That meant working inside the core too: the trap entry, the cause and return registers, and the CSRs that software uses to configure each interrupt. The spec is still changing, so I follow the task group's meetings and bring each change into the design.</p>
+          <p>The RISC-V Fast Interrupt Task Group is defining ACLIC, the Advanced Core-Local Interrupt Controller, with priorities and nested preemption. I designed and implemented it in SystemVerilog and integrated it into the trap and CSR logic of Hazard3, an open-source three-stage RV32 core with M- and U-mode. The winner is picked by a precedence matrix: for every pair of interrupts, one bit built from their levels says which goes first.</p>
+          <p>I represent Quintauris in the task group and kept the RTL current as the spec moved from v0.18 to v0.21, now Stable. I debugged bare-metal C interrupt tests, such as MSIP software interrupts and misaligned jump targets, and brought the design up on Arty A7 and Genesys 2 FPGA boards at 80 MHz.</p>
         </div>
         </div></div>
         <figure class="view">
-          <span class="cellname mono">aclic_top</span>
+          <span class="cellname mono">aclic_hazard3_top</span>
+          <div class="scroll">
+          <svg viewBox="0 0 960 636" role="img" aria-label="System view. Interrupt sources feed the ACLIC: gateway, interrupt registers and precedence matrix. Over the Smidctrl interrupt domain interface it sends the winning id and level to Hazard3, which claims it. Inside Hazard3, my trap logic handles preemption against the threshold (Smnip), stack pointer banking (Smcsps), hardware push and pop of x10 to x15 (Smip), and jump-table vectoring for interrupts and exceptions (Smijt, Smehv). PMP checks both the stack accesses and the jump-table reads. It works with the CSR file, which has six new CSRs, the register file and the F, X, M pipeline. Memory holds code, data, the stack and the jump table. Brought up on Arty A7 and Genesys 2 FPGA boards at 80 MHz.">
+            <text class="lbl m" x="20" y="30">Sources</text>
+            <rect class="box" x="20" y="40" width="100" height="26"/><text class="lbl s" x="32" y="58">timer</text>
+            <rect class="box" x="20" y="72" width="100" height="26"/><text class="lbl s" x="32" y="90">software</text>
+            <rect class="box" x="20" y="104" width="100" height="26"/><text class="lbl s" x="32" y="122">uart</text>
+            <rect class="box" x="20" y="136" width="100" height="26"/><text class="lbl s" x="32" y="154">gpio</text>
+            <rect class="box mine" x="160" y="20" width="576" height="136"/>
+            <path class="wire" d="M120 85 H140 M120 117 H140 M120 149 H140 M140 85 V149"/>
+            <path class="wire req" d="M120 53 H140 V99 H172"/><path class="head via" d="M176 99 l-8 -4 v8z"/>
+            <text class="lbl b" x="176" y="44">ACLIC</text><text class="lbl m" x="228" y="44">Advanced Core-Local Interrupt Controller</text>
+            <rect class="box cell" x="176" y="62" width="140" height="74"/>
+            <text class="lbl" x="188" y="92">Gateway</text><text class="lbl m" x="188" y="114">edge or level</text>
+            <path class="wire req" d="M316 99 H336"/><path class="head via" d="M340 99 l-8 -4 v8z"/>
+            <rect class="box cell" x="340" y="62" width="190" height="74"/>
+            <text class="lbl" x="352" y="92">Interrupt registers</text><text class="lbl m" x="352" y="114">pending, enable, level</text>
+            <path class="wire req" d="M530 99 H550"/><path class="head via" d="M554 99 l-8 -4 v8z"/>
+            <rect class="box cell" x="554" y="62" width="166" height="74"/>
+            <text class="lbl" x="566" y="92">Precedence matrix</text><text class="lbl m" x="566" y="114">picks the winner</text>
+
+            <rect class="box ghost" x="768" y="20" width="172" height="74"/>
+            <text class="lbl b" x="782" y="44">FPGA bring-up</text><text class="lbl m" x="782" y="64">Arty A7, Genesys 2</text><text class="lbl m" x="782" y="83">at 80 MHz</text>
+            <rect class="box ghost" x="768" y="106" width="172" height="74"/>
+            <text class="lbl b" x="782" y="130">Spec tracking</text><text class="lbl m" x="782" y="150">v0.18 to v0.21,</text><text class="lbl m" x="782" y="169">now Stable</text>
+
+            <rect class="box" x="160" y="200" width="616" height="416"/>
+            <text class="lbl b" x="176" y="226">Hazard3</text><text class="lbl m" x="244" y="226">RV32, three stages, M- and U-mode</text>
+
+            <path class="wire req" d="M600 136 V240"/><path class="head via" d="M600 244 l-4 -8 h8z"/>
+            <path class="wire hot" d="M676 244 V142"/><path class="head hot" d="M676 137 l-4 8 h8z"/>
+            <text class="sig" x="608" y="188">id, level</text><text class="sig" x="684" y="188">claim</text>
+            <g class="etag"><rect x="349" y="173" width="66" height="18" rx="4"/><text x="356" y="186">Smidctrl</text></g>
+            <text class="lbl m" x="424" y="187">interrupt domain interface</text>
+
+            <rect class="box" x="176" y="244" width="328" height="162"/>
+            <text class="lbl" x="188" y="266">CSR file</text><text class="lbl m s" x="254" y="266">mstatus, mcause, mepc, mtvec</text>
+            <rect class="box mine" x="188" y="280" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="236" y="297">miconfig</text>
+            <rect class="box mine" x="292" y="280" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="340" y="297">mistatus</text>
+            <rect class="box mine" x="396" y="280" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="444" y="297">mithreshold</text>
+            <rect class="box mine" x="188" y="314" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="236" y="331">mtopsi</text>
+            <rect class="box mine" x="292" y="314" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="340" y="331">mijt</text>
+            <rect class="box mine" x="396" y="314" width="96" height="26"/><text class="sig ink" text-anchor="middle" x="444" y="331">mspcs</text>
+            <text class="lbl m s" x="188" y="366">New M-mode CSRs, with WARL legalization</text>
+
+            <rect class="box" x="176" y="424" width="328" height="72"/>
+            <text class="lbl" x="188" y="446">Register file</text>
+            <rect class="box cell" x="188" y="458" width="48" height="24"/><text class="sig ink" text-anchor="middle" x="212" y="474">x0–x1</text>
+            <rect class="box cell mem" x="242" y="458" width="40" height="24"/><text class="sig ink" text-anchor="middle" x="262" y="474">sp</text>
+            <rect class="box cell" x="288" y="458" width="52" height="24"/><text class="sig ink" text-anchor="middle" x="314" y="474">x3–x9</text>
+            <rect class="box cell mem" x="346" y="458" width="72" height="24"/><text class="sig ink" text-anchor="middle" x="382" y="474">x10–x15</text>
+            <rect class="box cell" x="424" y="458" width="68" height="24"/><text class="sig ink" text-anchor="middle" x="458" y="474">x16–x31</text>
+
+            <rect class="box" x="176" y="508" width="64" height="70"/><text class="lbl b" x="190" y="532">F</text><text class="lbl m s" x="190" y="552">fetch</text>
+            <path class="wire" d="M240 543 H258"/><path class="head" d="M262 543 l-8 -4 v8z"/>
+            <rect class="box" x="262" y="508" width="108" height="70"/><text class="lbl b" x="272" y="532">X</text><text class="lbl m s" x="272" y="552">decode, execute</text>
+            <path class="wire" d="M370 543 H388"/><path class="head" d="M392 543 l-8 -4 v8z"/>
+            <rect class="box" x="392" y="508" width="112" height="70"/><text class="lbl b" x="404" y="532">M</text><text class="lbl m s" x="404" y="552">memory access</text><text class="lbl m s" x="404" y="568">and writeback</text>
+
+            <rect class="box mine" x="520" y="244" width="232" height="330"/>
+            <text class="lbl b" x="532" y="266">Trap logic</text><text class="lbl m s" x="612" y="266">entry and return</text>
+            <rect class="box cell" x="532" y="276" width="208" height="64"/>
+            <text class="lbl" x="544" y="298">Preemption</text>
+            <g class="etag"><rect x="685" y="284" width="47" height="18" rx="4"/><text x="692" y="297">Smnip</text></g>
+            <text class="lbl m s" x="544" y="316">only above the threshold</text><text class="lbl m s" x="544" y="332">save on entry, restore on mret</text>
+            <rect class="box cell" x="532" y="350" width="208" height="64"/>
+            <text class="lbl" x="544" y="372">SP banking</text>
+            <g class="etag"><rect x="678" y="358" width="54" height="18" rx="4"/><text x="685" y="371">Smcsps</text></g>
+            <text class="lbl m s" x="544" y="390">swap sp with the trap stack</text><text class="lbl m s" x="544" y="406">on the first trap, not nested</text>
+            <rect class="box cell" x="532" y="424" width="208" height="64"/>
+            <text class="lbl" x="544" y="446">Push and pop</text>
+            <g class="etag"><rect x="692" y="432" width="40" height="18" rx="4"/><text x="699" y="445">Smip</text></g>
+            <text class="lbl m s" x="544" y="464">saves x10–x15 on entry</text><text class="lbl m s" x="544" y="480">mipopret restores them</text>
+            <rect class="box cell" x="532" y="498" width="208" height="64"/>
+            <text class="lbl" x="544" y="520">Vectoring</text>
+            <g class="etag"><rect x="639" y="506" width="93" height="18" rx="4"/><text x="646" y="519">Smijt, Smehv</text></g>
+            <text class="lbl m s" x="544" y="538">handler from a jump table</text><text class="lbl m s" x="544" y="554">for interrupts and exceptions</text>
+
+            <path class="wire" d="M512 293 H524 M512 382 H524 M512 470 H524"/>
+            <path class="head" d="M504 293 l8 -4 v8z"/><path class="head" d="M532 293 l-8 -4 v8z"/>
+            <path class="head" d="M504 382 l8 -4 v8z"/><path class="head" d="M532 382 l-8 -4 v8z"/>
+            <path class="head" d="M504 470 l8 -4 v8z"/><path class="head" d="M532 470 l-8 -4 v8z"/>
+            <path class="wire" d="M504 543 H526"/><path class="head" d="M532 543 l-8 -4 v8z"/>
+
+            <path class="wire req" d="M560 574 V600 H208 V586"/><path class="head via" d="M208 579 l-4 8 h8z"/>
+            <text class="sig" x="300" y="595">handler pc</text>
+
+            <rect class="box" x="832" y="200" width="108" height="416"/>
+            <text class="lbl b" x="844" y="226">Memory</text>
+            <rect class="box cell" x="842" y="244" width="88" height="56"/><text class="lbl" x="854" y="268">code</text><text class="lbl m s" x="854" y="288">handlers</text>
+            <rect class="box cell" x="842" y="316" width="88" height="56"/><text class="lbl" x="854" y="349">data</text>
+            <rect class="box cell mem" x="842" y="429" width="88" height="54"/><text class="lbl" x="854" y="452">stack</text><text class="sig ink" x="854" y="471">x10–x15</text>
+            <rect class="box cell mem" x="842" y="503" width="88" height="54"/><text class="lbl" x="854" y="535">jump table</text>
+
+            <path class="wire" d="M748 456 H760 M808 456 H834"/><path class="head" d="M740 456 l8 -4 v8z"/><path class="head" d="M842 456 l-8 -4 v8z"/>
+            <path class="wire" d="M748 530 H760 M808 530 H842"/><path class="head" d="M740 530 l8 -4 v8z"/>
+            <rect class="box" x="760" y="438" width="48" height="110"/><text class="lbl s c" x="784" y="497">PMP</text>
+          </svg>
+          </div>
+          <figcaption><span class="key"></span>RTL I wrote or changed, tagged with the spec extension it implements. <span class="key path"></span>One interrupt's path from the timer to its handler. Blue cells are the registers and memory the hardware saves to or reads on the way. Simplified: it shows where each extension lives, not the exact module boundaries.</figcaption>
+        </figure>
+        <figure class="view">
+          <span class="cellname mono">aclic_extensions</span>
+          <div class="exts">
+            <div class="ext"><b class="mono">Smidctrl</b><p>The interrupt domain interface, plus six new M-mode CSRs (miconfig, mithreshold, mistatus, mtopsi, mijt, mspcs) with WARL legalization.</p></div>
+            <div class="ext"><b class="mono">Smnip</b><p>Nested preemption: a higher-level interrupt can interrupt a running handler. The threshold is saved on trap entry and restored on mret.</p></div>
+            <div class="ext"><b class="mono">Smcsps</b><p>Stack pointer banking: sp swaps to a dedicated trap stack on the first trap, and the swap is skipped for nested ones. New mcspspush and mcspspop instructions.</p></div>
+            <div class="ext"><b class="mono">Smip</b><p>Hardware push and pop: a sequencer saves x10 to x15 to the stack on entry, with no software prologue, and the new mipopret instruction restores them. PMP checks every one of these loads and stores.</p></div>
+            <div class="ext"><b class="mono">Smijt</b><p>Jump-table vectoring: the core jumps straight to each interrupt's own handler, with PMP memory protection on the table access.</p></div>
+            <div class="ext"><b class="mono">Smehv</b><p>Exception vectoring: the same direct jump for exceptions, also PMP-protected.</p></div>
+          </div>
+          <figcaption><span class="key"></span>What each tag in the diagram above stands for: the ACLIC extensions I implemented in the RTL.</figcaption>
+        </figure>
+        <figure class="view">
+          <span class="cellname mono">aclic_arbiter</span>
           <div class="scroll">
           <svg viewBox="0 0 960 390" role="img" aria-label="ACLIC block diagram: sources, gateway, per-interrupt registers, priority arbiter tree, and the Hazard3 trap logic with claim and CSR paths">
             <text class="lbl m" x="20" y="86">Sources</text>
@@ -528,21 +650,21 @@
             <rect class="box" x="790" y="30" width="150" height="300"/>
             <text class="lbl b" x="804" y="54">Hazard3</text>
             <rect class="box cell" x="804" y="66" width="38" height="28"/><rect class="box cell" x="846" y="66" width="38" height="28"/><rect class="box cell" x="888" y="66" width="38" height="28"/>
-            <text class="lbl s c" x="823" y="85">F</text><text class="lbl s c" x="865" y="85">D</text><text class="lbl s c" x="907" y="85">X</text>
+            <text class="lbl s c" x="823" y="85">F</text><text class="lbl s c" x="865" y="85">X</text><text class="lbl s c" x="907" y="85">M</text>
             <rect class="box mine" x="804" y="130" width="122" height="62"/>
-            <text class="lbl" x="814" y="152">Trap entry</text><text class="lbl m" x="814" y="170">save pc, cause,</text><text class="lbl m" x="814" y="185">jump to handler</text>
+            <text class="lbl" x="814" y="152">Trap entry</text><text class="lbl m" x="814" y="170">save pc, cause,</text><text class="lbl m" x="814" y="185">threshold, sp</text>
             <path class="wire hot" d="M823 130 V96"/><path class="head hot" d="M823 95 l-4 8 h8z"/>
             <rect class="box mine" x="804" y="204" width="122" height="54"/>
-            <text class="lbl" x="814" y="226">mcause, mepc,</text><text class="lbl" x="814" y="244">mtvec, level</text>
+            <text class="lbl" x="814" y="226">mcause, mepc,</text><text class="lbl" x="814" y="244">+ 6 new CSRs</text>
             <rect class="box mine" x="804" y="270" width="122" height="46"/>
-            <text class="lbl" x="814" y="290">mret</text><text class="lbl m" x="814" y="306">restore level</text>
+            <text class="lbl" x="814" y="290">mret, mipopret</text><text class="lbl m" x="814" y="306">restore threshold</text>
             <path class="wire hot" d="M790 296 H470 V256"/><path class="head hot" d="M470 257 l-4 8 h8z"/>
             <text class="lbl m" x="490" y="290">claim: clears pending for edge interrupts</text>
             <path class="wire" d="M865 330 V362 H380 V256"/><path class="head" d="M380 257 l-4 8 h8z"/>
-            <text class="lbl m" x="560" y="356">CSR read and write: software configures each interrupt</text>
+            <text class="lbl m" x="480" y="356">CSR read and write: software configures each interrupt</text>
           </svg>
           </div>
-          <figcaption><span class="key"></span>RTL I wrote or changed. A 1 in row t, column u means the timer goes before the UART. Timer and UART are active; only the timer row beats every active request, so it gets the grant. The same values drive the waveform below.</figcaption>
+          <figcaption><span class="key"></span>RTL I wrote or changed. A closer look at the arbiter: a 1 in row t, column u means the timer goes before the UART. Timer and UART are active; only the timer row beats every active request, so it gets the grant. The same values drive the waveform below.</figcaption>
         </figure>
         <figure class="view">
           <span class="cellname mono">aclic_tb.wave</span>
